@@ -35,7 +35,7 @@
 <body>
 <main>
   <h1>🍺 Prinde berea, Călinuș!</h1>
-  <p>Mișcă lada cu mouse-ul, degetul sau săgețile și prinde berile. Călinuș stă în dreapta și te încurajează; la 5, 10 și 15 beri pierde căciula, fularul și geaca de iarnă.</p>
+  <p>Mișcă lada cu mouse-ul, degetul sau săgețile și prinde berile. Călinuș stă în dreapta și te încurajează; la 5 beri pierde șapca, iar la 15 geaca.</p>
   <div id="hud"><span>Scor: <span id="score">0</span></span><span>Vieți: <span id="lives">3</span></span><span>Record: <span id="best">0</span></span></div>
   <canvas id="game" width="960" height="540" aria-label="Joc Prinde berea, format landscape"></canvas>
   <br><button id="start">Start / Restart</button><button id="install">📲 Instalează aplicația</button>
@@ -122,15 +122,17 @@ function drawCalinus(now) {
   if (score >= 15) {
     limb(x-24,hipY+34,x-30,hipY+88,x-34,ground-14,25,'#e8b48c');
     limb(x+24,hipY+34,x+31,hipY+88,x+36,ground-14,25,'#e8b48c');
-    ctx.fillStyle = '#1d4ed8';
+    ctx.fillStyle = '#6b7280';
     ctx.beginPath(); ctx.roundRect(x-48,hipY-6,96,58,12); ctx.fill();
-    ctx.fillStyle = '#1e40af'; ctx.fillRect(x-48,hipY+38,44,14); ctx.fillRect(x+4,hipY+38,44,14);
+    ctx.fillStyle = '#4b5563'; ctx.fillRect(x-48,hipY+38,44,14); ctx.fillRect(x+4,hipY+38,44,14);
   } else {
-    limb(x-24,hipY,x-31,hipY+76,x-34,ground-14,31,'#1e3a8a');
-    limb(x+24,hipY,x+32,hipY+76,x+36,ground-14,31,'#1e40af');
+    limb(x-24,hipY,x-31,hipY+76,x-34,ground-14,31,'#6b7280');
+    limb(x+24,hipY,x+32,hipY+76,x+36,ground-14,31,'#4b5563');
     ctx.strokeStyle = 'rgba(147,197,253,.5)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(x-28,hipY+18); ctx.lineTo(x-33,ground-30); ctx.moveTo(x+29,hipY+18); ctx.lineTo(x+35,ground-30); ctx.stroke();
   }
+  ctx.fillStyle = 'rgba(17,24,39,.55)';
+  for (let i=0;i<26;i++){ const px=x-42+(i*29)%84, py=hipY+8+((i*37)%118); ctx.save(); ctx.translate(px,py); ctx.rotate(i); ctx.beginPath(); ctx.ellipse(0,0,7,3,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
   // pantofi
   [[x-36],[x+38]].forEach(([sx]) => {
     ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.roundRect(sx-27,ground-18,58,18,8); ctx.fill();
@@ -138,7 +140,7 @@ function drawCalinus(now) {
   });
 
   // braț stâng lăsat, braț drept ridicat cu degetul mare sus
-  const sleeve = score >= 15 ? '#16a34a' : '#b91c1c';
+  const sleeve = score >= 15 ? '#111827' : '#1f2937';
   limb(x-48,shoulderY+18,x-76,shoulderY+72,x-66,hipY+8,27,sleeve);
   limb(x-66,hipY+8,x-64,hipY+26,x-62,hipY+38,19,'#e8b48c');
   const wave = now < cheerUntil ? Math.sin(now/70)*10 : 0;
@@ -149,8 +151,8 @@ function drawCalinus(now) {
 
   // trunchi: geacă de iarnă cu fermoar și buzunare, apoi tricou
   const torso = ctx.createLinearGradient(x-58,shoulderY,x+58,hipY);
-  if (score >= 15) { torso.addColorStop(0,'#22c55e'); torso.addColorStop(1,'#15803d'); }
-  else { torso.addColorStop(0,'#dc2626'); torso.addColorStop(1,'#7f1d1d'); }
+  if (score >= 15) { torso.addColorStop(0,'#374151'); torso.addColorStop(1,'#111827'); }
+  else { torso.addColorStop(0,'#2b2f36'); torso.addColorStop(1,'#05070a'); }
   ctx.fillStyle = torso;
   ctx.beginPath();
   ctx.moveTo(x-52,shoulderY+8); ctx.quadraticCurveTo(x,shoulderY-14,x+52,shoulderY+8);
@@ -158,6 +160,9 @@ function drawCalinus(now) {
   if (score < 15) {
     ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(x,shoulderY+2); ctx.lineTo(x,hipY+18); ctx.stroke();
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath(); ctx.moveTo(x-52,shoulderY+10); ctx.lineTo(x-34,shoulderY+4); ctx.lineTo(x-38,hipY+16); ctx.lineTo(x-46,hipY+16); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+52,shoulderY+10); ctx.lineTo(x+34,shoulderY+4); ctx.lineTo(x+38,hipY+16); ctx.lineTo(x+46,hipY+16); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.22)';
     ctx.fillRect(x-42,hipY-28,30,20); ctx.fillRect(x+12,hipY-28,30,20);
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3;
@@ -186,12 +191,16 @@ function drawCalinus(now) {
   ctx.strokeStyle = '#3f2a1d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x-27,headY-14); ctx.lineTo(x-8,headY-17); ctx.moveTo(x+8,headY-17); ctx.lineTo(x+27,headY-14); ctx.stroke();
   [[x-17],[x+17]].forEach(([ex]) => {
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex,headY-3,8,6,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#442200'; ctx.beginPath(); ctx.arc(ex,headY-3,3.4,0,Math.PI*2); ctx.fill();
+    const blink = (now % 3400) < 130 ? 0.12 : 1;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex,headY-3,8,6*blink,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#442200'; ctx.beginPath(); ctx.ellipse(ex + Math.max(-2,Math.min(2,(crate.x-x)/180)),headY-3,3.4,3.4*blink,0,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex+1.4,headY-4.4,1.2,0,Math.PI*2); ctx.fill();
   });
   ctx.strokeStyle = '#b97a4e'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(x+1,headY+2); ctx.quadraticCurveTo(x+7,headY+15,x,headY+20); ctx.stroke();
+  ctx.fillStyle = 'rgba(63,42,29,.45)';
+  ctx.beginPath(); ctx.ellipse(x-10,headY+27,12,4,-.25,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+10,headY+27,12,4,.25,0,Math.PI*2); ctx.fill();
   ctx.fillStyle = 'rgba(63,42,29,.28)';
   ctx.beginPath(); ctx.ellipse(x,headY+38,30,17,0,0,Math.PI); ctx.fill();
   ctx.strokeStyle = '#7c3f2c'; ctx.lineWidth = 4;
@@ -200,21 +209,22 @@ function drawCalinus(now) {
   ctx.beginPath(); ctx.ellipse(x-29,headY+18,9,6,0,0,Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(x+29,headY+18,9,6,0,0,Math.PI*2); ctx.fill();
 
-  // fular
-  if (score < 10) {
-    ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.roundRect(x-42,headY+42,84,20,9); ctx.fill();
-    ctx.fillStyle = '#ca8a04'; ctx.fillRect(x+16,headY+58,22,58);
-    ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3;
-    for (let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(x+19+i*5,headY+116); ctx.lineTo(x+19+i*5,headY+128); ctx.stroke(); }
-  }
-  // căciulă
+  // lanț argintiu + căști wireless albe
+  ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 4; ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.arc(x,headY+44,30,.15*Math.PI,.85*Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.roundRect(x-48,headY-4,9,20,4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x+39,headY-4,9,20,4); ctx.fill();
+  // șapcă purtată invers, cu petic roșu
   if (score < 5) {
-    const hat = ctx.createLinearGradient(x-46,headY-70,x+46,headY-25);
-    hat.addColorStop(0,'#8b5cf6'); hat.addColorStop(1,'#5b21b6');
-    ctx.fillStyle = hat;
-    ctx.beginPath(); ctx.ellipse(x,headY-34,46,34,0,Math.PI,0); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(x-48,headY-42,96,18,8); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x,headY-72,13,0,Math.PI*2); ctx.fill();
+    const cap = ctx.createLinearGradient(x-46,headY-70,x+46,headY-25);
+    cap.addColorStop(0,'#8a7d5c'); cap.addColorStop(1,'#57503c');
+    ctx.fillStyle = cap;
+    ctx.beginPath(); ctx.ellipse(x,headY-32,46,34,0,Math.PI,0); ctx.fill();
+    ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.ellipse(x+22,headY-52,15,8,-.3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#4b4636'; ctx.beginPath(); ctx.roundRect(x-48,headY-40,96,15,7); ctx.fill();
+    ctx.fillStyle = '#d6d3cd'; ctx.fillRect(x+8,headY-39,24,13); // catarama curelei
+    ctx.fillStyle = '#57503c'; ctx.beginPath(); ctx.ellipse(x-58,headY-30,22,7,-.25,0,Math.PI*2); ctx.fill(); // cozorocul în spate
   }
   ctx.fillStyle = '#10233f'; ctx.font = 'bold 21px system-ui'; ctx.textAlign = 'center';
   ctx.fillText('Călinuș', x, ground + 34);
