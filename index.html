@@ -35,7 +35,7 @@
 <body>
 <main>
   <h1>🍺 Prinde berea, Călinuș!</h1>
-  <p>Mișcă lada cu mouse-ul, degetul sau săgețile și prinde berile. Călinuș stă în dreapta și te încurajează; la 5 beri pierde șapca, iar la 15 geaca.</p>
+  <p>Mișcă lada cu mouse-ul, degetul sau săgețile și prinde berile. Călinuș stă în dreapta și te încurajează; la 5 beri pierde șapca, iar la 15 geaca; fundalul se schimbă odată cu el, apar evenimente random și primești o inimă în plus la fiecare 60 de beri.</p>
   <div id="hud"><span>Scor: <span id="score">0</span></span><span>Vieți: <span id="lives">3</span></span><span>Record: <span id="best">0</span></span></div>
   <canvas id="game" width="960" height="540" aria-label="Joc Prinde berea, format landscape"></canvas>
   <br><button id="start">Start / Restart</button><button id="install">📲 Instalează aplicația</button>
@@ -48,12 +48,14 @@ const livesEl = document.getElementById('lives');
 const bestEl = document.getElementById('best');
 const PLAY_RIGHT = 735; // zona de joc; în dreapta stă Călinuș
 let crate, beers, score, lives, running, lastSpawn, keys = {}, cheerUntil = 0;
+let girlsUntil = 0, nextEventScore = 12, banner = '', bannerUntil = 0, confettiUntil = 0, lastHeartAt = 0;
 let best = Number(localStorage.getItem('prinde-berea-best') || 0);
 bestEl.textContent = best;
 
 function reset() {
   crate = { x: 350, y: canvas.height - 92, w: 150, h: 76 };
   beers = []; score = 0; lives = 3; running = true; lastSpawn = 0;
+  girlsUntil = 0; nextEventScore = 10 + Math.floor(Math.random()*8); banner=''; bannerUntil=0; confettiUntil=0; lastHeartAt=0;
   updateHud();
 }
 function updateHud() {
@@ -64,14 +66,14 @@ function updateHud() {
 function spawn(now) {
   const interval = Math.max(400, 880 - score * 18);
   if (now - lastSpawn > interval) {
-    beers.push({ x: 45 + Math.random() * (PLAY_RIGHT - 90), y: -45, speed: 2.5 + Math.random() * 2 + score * 0.06, rot: Math.random() * 0.5 - 0.25 });
+    beers.push({ x: 45 + Math.random() * (PLAY_RIGHT - 90), y: -45, speed: 2.5 + Math.random() * 2 + score * 0.06, rot: Math.random() * 0.5 - 0.25, golden: Math.random() < 0.06 });
     lastSpawn = now;
   }
 }
 function drawBeer(b) {
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
   const g = ctx.createLinearGradient(-18,0,18,0);
-  g.addColorStop(0,'#d97706'); g.addColorStop(.45,'#fbbf24'); g.addColorStop(1,'#b45309');
+  if (b.golden) { g.addColorStop(0,'#facc15'); g.addColorStop(.5,'#fef08a'); g.addColorStop(1,'#eab308'); } else { g.addColorStop(0,'#d97706'); g.addColorStop(.45,'#fbbf24'); g.addColorStop(1,'#b45309'); }
   ctx.fillStyle = g; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(-18,-22,36,46,6); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-12,-16,6,34);
@@ -236,28 +238,85 @@ function drawCalinus(now) {
   }
   ctx.restore();
 }
-function drawBackground() {
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  // munți și brazi
-  ctx.fillStyle = '#93c5fd';
-  ctx.beginPath(); ctx.moveTo(0,390); ctx.lineTo(180,190); ctx.lineTo(340,390); ctx.lineTo(520,215); ctx.lineTo(720,390); ctx.lineTo(960,250); ctx.lineTo(960,540); ctx.lineTo(0,540); ctx.fill();
-  ctx.fillStyle = '#fff';
-  [[180,190],[520,215]].forEach(([x,y])=>{ ctx.beginPath(); ctx.moveTo(x-38,y+48); ctx.lineTo(x,y); ctx.lineTo(x+38,y+48); ctx.lineTo(x+14,y+34); ctx.lineTo(x,y+48); ctx.lineTo(x-16,y+32); ctx.fill(); });
-  for (let i=0;i<9;i++) {
-    const x=35+i*82, y=448-(i%3)*12, s=0.8+(i%3)*0.18;
-    ctx.fillStyle='#166534';
-    ctx.beginPath(); ctx.moveTo(x,y-86*s); ctx.lineTo(x-30*s,y); ctx.lineTo(x+30*s,y); ctx.fill();
-    ctx.fillStyle='#713f12'; ctx.fillRect(x-5,y,10,18);
+function drawBackground(now) {
+  const stage = score >= 15 ? 2 : score >= 5 ? 1 : 0; // 0 iarnă îmbrăcat, 1 fără șapcă, 2 fără geacă
+  const sky = ctx.createLinearGradient(0,0,0,canvas.height);
+  if (stage === 0) { sky.addColorStop(0,'#38bdf8'); sky.addColorStop(.6,'#bae6fd'); sky.addColorStop(1,'#f8fafc'); }
+  else if (stage === 1) { sky.addColorStop(0,'#7c3aed'); sky.addColorStop(.55,'#f472b6'); sky.addColorStop(1,'#fdba74'); }
+  else { sky.addColorStop(0,'#0ea5e9'); sky.addColorStop(.55,'#7dd3fc'); sky.addColorStop(1,'#fef3c7'); }
+  ctx.fillStyle = sky; ctx.fillRect(0,0,canvas.width,canvas.height);
+  // soare / lună
+  ctx.fillStyle = stage === 1 ? '#ffedd5' : '#fef08a';
+  ctx.beginPath(); ctx.arc(stage===1?150:120, stage===1?150:86, stage===1?46:38, 0, Math.PI*2); ctx.fill();
+  if (stage === 2) { // plajă + mare
+    ctx.fillStyle = '#0284c7'; ctx.fillRect(0,392,canvas.width,66);
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3;
+    for (let i=0;i<8;i++){ ctx.beginPath(); ctx.arc(60+i*120+Math.sin(now/500+i)*8, 412+(i%2)*22, 26, .1*Math.PI, .9*Math.PI); ctx.stroke(); }
+    ctx.fillStyle = '#fde68a'; ctx.fillRect(0,canvas.height-52,canvas.width,52);
+    // palmier
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 13; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(66,500); ctx.quadraticCurveTo(84,410,112,356); ctx.stroke();
+    ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 9;
+    for (let i=0;i<6;i++){ const a=-.2-i*.45; ctx.beginPath(); ctx.moveTo(112,356); ctx.quadraticCurveTo(112+Math.cos(a)*62,356+Math.sin(a)*42-18,112+Math.cos(a)*104,356+Math.sin(a)*62+22); ctx.stroke(); }
+    // ghirlandă de petrecere
+    ctx.strokeStyle='rgba(17,24,39,.55)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(0,44); ctx.quadraticCurveTo(480,104,960,40); ctx.stroke();
+    const cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#ec4899'];
+    for (let i=0;i<22;i++){ const t=i/21, x=t*960, y=44+Math.sin(t*Math.PI)*34; ctx.fillStyle=cols[i%5]; ctx.beginPath(); ctx.arc(x,y+9,6,0,Math.PI*2); ctx.fill(); }
+  } else {
+    ctx.fillStyle = stage===0 ? '#93c5fd' : '#6d28d9';
+    ctx.beginPath(); ctx.moveTo(0,390); ctx.lineTo(180,190); ctx.lineTo(340,390); ctx.lineTo(520,215); ctx.lineTo(720,390); ctx.lineTo(960,250); ctx.lineTo(960,540); ctx.lineTo(0,540); ctx.fill();
+    if (stage === 0) {
+      ctx.fillStyle = '#fff';
+      [[180,190],[520,215]].forEach(([x,y])=>{ ctx.beginPath(); ctx.moveTo(x-38,y+48); ctx.lineTo(x,y); ctx.lineTo(x+38,y+48); ctx.lineTo(x+14,y+34); ctx.lineTo(x,y+48); ctx.lineTo(x-16,y+32); ctx.fill(); });
+    }
+    for (let i=0;i<9;i++) {
+      const x=35+i*82, y=448-(i%3)*12, sc=0.8+(i%3)*0.18;
+      ctx.fillStyle = stage===0 ? '#166534' : '#7c2d12';
+      ctx.beginPath(); ctx.moveTo(x,y-86*sc); ctx.lineTo(x-30*sc,y); ctx.lineTo(x+30*sc,y); ctx.fill();
+      ctx.fillStyle='#713f12'; ctx.fillRect(x-5,y,10,18);
+    }
+    if (stage === 0) {
+      ctx.fillStyle='rgba(255,255,255,.92)';
+      for (let i=0;i<110;i++){ const x=(i*83+now/28)%canvas.width, y=(i*47+now/16)%canvas.height; ctx.beginPath(); ctx.arc(x,y,2.1,0,Math.PI*2); ctx.fill(); }
+    } else {
+      ctx.fillStyle='rgba(251,146,60,.85)';
+      for (let i=0;i<55;i++){ const x=(i*97+now/34)%canvas.width, y=(i*53+now/22)%canvas.height; ctx.save(); ctx.translate(x,y); ctx.rotate(i+now/700); ctx.beginPath(); ctx.ellipse(0,0,6,3,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    }
+    ctx.fillStyle = stage===0 ? '#fff' : '#431407'; ctx.fillRect(0,canvas.height-42,canvas.width,42);
   }
-  ctx.fillStyle='rgba(255,255,255,.92)';
-  for (let i=0;i<110;i++){ const x=(i*83)%canvas.width, y=(i*47)%canvas.height; ctx.beginPath(); ctx.arc(x,y,2.1,0,Math.PI*2); ctx.fill(); }
-  ctx.fillStyle='#fff'; ctx.fillRect(0,canvas.height-42,canvas.width,42);
-  // delimitare discretă a zonei lui Călinuș
   ctx.strokeStyle='rgba(16,35,63,.18)'; ctx.setLineDash([8,8]); ctx.lineWidth=3;
   ctx.beginPath(); ctx.moveTo(PLAY_RIGHT+18,28); ctx.lineTo(PLAY_RIGHT+18,canvas.height-42); ctx.stroke(); ctx.setLineDash([]);
+  if (now < confettiUntil) {
+    const cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#ec4899','#a855f7'];
+    for (let i=0;i<130;i++){ const x=(i*73+now/9)%canvas.width, y=(i*41+now/6)%canvas.height; ctx.fillStyle=cols[i%6]; ctx.save(); ctx.translate(x,y); ctx.rotate(i+now/300); ctx.fillRect(-4,-2,8,4); ctx.restore(); }
+  }
+}
+function drawGirl(x, now, hair, top, phase) {
+  const ground = 492, bounce = Math.abs(Math.sin(now/240+phase))*10;
+  const hipY = ground-104-bounce, shoulderY = hipY-82, headY = shoulderY-42;
+  ctx.save();
+  ctx.fillStyle='rgba(15,23,42,.22)'; ctx.beginPath(); ctx.ellipse(x,ground+9,44,10,0,0,Math.PI*2); ctx.fill();
+  limb(x-13,hipY,x-18,hipY+52,x-20,ground-10,17,'#1e3a8a');
+  limb(x+13,hipY,x+19,hipY+52,x+22,ground-10,17,'#2563eb');
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(x-36,ground-14,34,12,6); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x+6,ground-14,34,12,6); ctx.fill();
+  const wave = Math.sin(now/180+phase)*12;
+  limb(x-27,shoulderY+12,x-48,shoulderY-24,x-42+wave,shoulderY-58,16,top);
+  limb(x+27,shoulderY+12,x+48,shoulderY-24,x+42-wave,shoulderY-58,16,top);
+  ctx.fillStyle=top; ctx.beginPath(); ctx.roundRect(x-31,shoulderY-4,62,92,16); ctx.fill();
+  ctx.fillStyle='#f2c29b'; ctx.fillRect(x-8,headY+26,16,20);
+  ctx.beginPath(); ctx.ellipse(x,headY,29,35,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=hair;
+  ctx.beginPath(); ctx.ellipse(x,headY-16,32,24,0,Math.PI,0); ctx.fill();
+  ctx.fillRect(x-34,headY-18,13,74); ctx.fillRect(x+21,headY-18,13,74);
+  ctx.fillStyle='#111827';
+  ctx.beginPath(); ctx.arc(x-10,headY-2,2.6,0,Math.PI*2); ctx.arc(x+10,headY-2,2.6,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#be123c'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,headY+10,10,.15*Math.PI,.85*Math.PI); ctx.stroke();
+  ctx.restore();
 }
 function loop(now) {
-  drawBackground();
+  drawBackground(now);
   if (running) {
     if (keys.ArrowLeft) crate.x -= 8;
     if (keys.ArrowRight) crate.x += 8;
@@ -267,7 +326,17 @@ function loop(now) {
       b.y += b.speed;
       const caught = Math.abs(b.x-crate.x) < crate.w/2 && b.y > crate.y-38 && b.y < crate.y+22;
       if (caught) {
-        score++; cheerUntil = now + 650;
+        score += b.golden ? 5 : 1; cheerUntil = now + 650;
+        if (b.golden) { banner = '🍺 Bere aurie! +5'; bannerUntil = now + 1800; }
+        if (score >= lastHeartAt + 60) { lastHeartAt += 60; lives++; banner = '❤️ +1 inimă pentru 60 de beri!'; bannerUntil = now + 2600; }
+        if (score >= nextEventScore) {
+          nextEventScore = score + 14 + Math.floor(Math.random()*14);
+          const ev = Math.random();
+          if (ev < 0.5) { girlsUntil = now + 12000; banner = '💃 Au apărut fetele lângă Călinuș!'; }
+          else if (ev < 0.8) { confettiUntil = now + 3500; banner = '🎉 Petrecere! Confetti!'; }
+          else { for (let i=0;i<5;i++) beers.push({x:60+Math.random()*(PLAY_RIGHT-120), y:-40-i*55, speed:2.6+Math.random(), rot:0, golden:false}); banner = '🌧️ Ploaie de beri!'; }
+          bannerUntil = now + 2600;
+        }
         if (score>best){best=score;localStorage.setItem('prinde-berea-best',best);}
         updateHud(); return false;
       }
@@ -277,7 +346,13 @@ function loop(now) {
   }
   beers.forEach(drawBeer);
   drawCrate();
+  if (now < girlsUntil) { drawGirl(762, now, '#3f2a1d', '#ec4899', 0); drawGirl(928, now, '#b45309', '#8b5cf6', 2.1); }
   drawCalinus(now);
+  if (now < bannerUntil && banner) {
+    ctx.fillStyle='rgba(11,29,51,.88)'; ctx.beginPath(); ctx.roundRect(canvas.width/2-250,18,500,46,23); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold 23px system-ui'; ctx.textAlign='center';
+    ctx.fillText(banner, canvas.width/2, 49);
+  }
   if (!running) {
     ctx.fillStyle='rgba(16,35,63,.78)'; ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.fillStyle='#fff'; ctx.font='bold 46px system-ui'; ctx.textAlign='center';

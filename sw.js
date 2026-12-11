@@ -1,4 +1,4 @@
-const CACHE = 'calinus-v2';
+const CACHE = 'calinus-v3';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', event => {
