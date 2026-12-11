@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prinde berea, Călinuș!</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:#10233f; color:#fff; text-align:center; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { margin:8px 0 4px; }
+  p { margin:6px 0 12px; color:#dbeafe; }
+  #hud { display:flex; justify-content:center; gap:24px; font-weight:700; margin:10px 0; }
+  canvas { width:100%; max-width:680px; height:auto; background:linear-gradient(#7dd3fc,#e0f2fe 65%,#fff); border:4px solid #fbbf24; border-radius:18px; touch-action:none; }
+  button { margin:12px 4px; padding:10px 18px; border:0; border-radius:999px; background:#f59e0b; color:#111827; font-weight:800; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍺 Prinde berea, Călinuș!</h1>
+  <p>Mișcă personajul cu mouse-ul, degetul sau săgețile. La 5, 10 și 15 beri prinse, Călinuș pierde căciula, fularul și geaca de iarnă — rămâne în tricou și pantaloni scurți.</p>
+  <div id="hud"><span>Scor: <span id="score">0</span></span><span>Vieți: <span id="lives">3</span></span><span>Record: <span id="best">0</span></span></div>
+  <canvas id="game" width="680" height="520" aria-label="Joc Prinde berea"></canvas>
+  <br><button id="start">Start / Restart</button>
+</main>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const bestEl = document.getElementById('best');
+let player, beers, score, lives, running, lastSpawn, keys = {};
+let best = Number(localStorage.getItem('prinde-berea-best') || 0);
+bestEl.textContent = best;
+
+function reset() {
+  player = { x: canvas.width / 2, y: canvas.height - 105, w: 86, h: 96 };
+  beers = []; score = 0; lives = 3; running = true; lastSpawn = 0;
+  updateHud();
+}
+function updateHud() {
+  scoreEl.textContent = score;
+  livesEl.textContent = '❤️'.repeat(Math.max(0, lives));
+  bestEl.textContent = best;
+}
+function spawn(now) {
+  const interval = Math.max(420, 900 - score * 18);
+  if (now - lastSpawn > interval) {
+    beers.push({ x: 30 + Math.random() * (canvas.width - 60), y: -45, r: 24, speed: 2.4 + Math.random() * 2 + score * 0.06, rot: Math.random() * 0.5 - 0.25 });
+    lastSpawn = now;
+  }
+}
+function drawBeer(b) {
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+  ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-18, -22, 36, 46, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff7ed';
+  [[-12,-25],[0,-30],[13,-25]].forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); });
+  ctx.strokeStyle = '#92400e'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(24, 0, 13, -Math.PI/2, Math.PI/2); ctx.stroke();
+  ctx.restore();
+}
+function drawPlayer() {
+  const x = player.x, y = player.y;
+  // picioare + pantaloni scurți
+  ctx.strokeStyle = '#f2c29b'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x-16,y+58); ctx.lineTo(x-20,y+92); ctx.moveTo(x+16,y+58); ctx.lineTo(x+20,y+92); ctx.stroke();
+  ctx.fillStyle = '#2563eb'; ctx.fillRect(x-27,y+38,54,28);
+  // tricou sau geacă
+  ctx.fillStyle = score >= 15 ? '#22c55e' : '#dc2626';
+  ctx.beginPath(); ctx.roundRect(x-34,y-8,68,52,14); ctx.fill();
+  if (score < 15) { ctx.fillStyle = '#991b1b'; ctx.fillRect(x-4,y-8,8,52); }
+  // brațe ridicate, gata de prins
+  ctx.strokeStyle = '#f2c29b'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.moveTo(x-30,y+8); ctx.lineTo(x-52,y-28); ctx.moveTo(x+30,y+8); ctx.lineTo(x+52,y-28); ctx.stroke();
+  // cap
+  ctx.fillStyle = '#f2c29b'; ctx.beginPath(); ctx.arc(x,y-34,27,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#111827';
+  ctx.beginPath(); ctx.arc(x-9,y-38,3,0,Math.PI*2); ctx.arc(x+9,y-38,3,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x,y-28,11,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  // fular
+  if (score < 10) { ctx.fillStyle = '#facc15'; ctx.fillRect(x-28,y-14,56,13); ctx.fillRect(x+12,y-2,14,34); }
+  // căciulă
+  if (score < 5) {
+    ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.arc(x,y-48,28,Math.PI,0); ctx.fill();
+    ctx.fillRect(x-30,y-52,60,10);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x,y-78,9,0,Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = '#10233f'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('Călinuș', x, y + 112);
+}
+function drawBackground() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i=0;i<70;i++) { const x=(i*97)%canvas.width, y=(i*61)%canvas.height; ctx.beginPath(); ctx.arc(x,y,2.2,0,Math.PI*2); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,canvas.height-28,canvas.width,28);
+}
+function loop(now) {
+  drawBackground();
+  if (running) {
+    if (keys.ArrowLeft) player.x -= 7;
+    if (keys.ArrowRight) player.x += 7;
+    player.x = Math.max(55, Math.min(canvas.width-55, player.x));
+    spawn(now);
+    beers = beers.filter(b => {
+      b.y += b.speed;
+      const caught = Math.abs(b.x-player.x) < 58 && b.y > player.y-72 && b.y < player.y+5;
+      if (caught) { score++; if (score>best){best=score;localStorage.setItem('prinde-berea-best',best);} updateHud(); return false; }
+      if (b.y > canvas.height-35) { lives--; updateHud(); if (lives<=0) running=false; return false; }
+      return true;
+    });
+  }
+  beers.forEach(drawBeer);
+  drawPlayer();
+  if (!running) {
+    ctx.fillStyle = 'rgba(16,35,63,.78)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 42px system-ui'; ctx.textAlign='center';
+    ctx.fillText('Game over!', canvas.width/2, canvas.height/2-20);
+    ctx.font = '24px system-ui'; ctx.fillText('Scor: ' + score + ' beri prinse', canvas.width/2, canvas.height/2+24);
+  }
+  requestAnimationFrame(loop);
+}
+function moveTo(clientX) {
+  const r = canvas.getBoundingClientRect();
+  player.x = (clientX-r.left) * canvas.width / r.width;
+}
+canvas.addEventListener('pointermove', e => moveTo(e.clientX));
+canvas.addEventListener('pointerdown', e => moveTo(e.clientX));
+addEventListener('keydown', e => keys[e.key]=true);
+addEventListener('keyup', e => keys[e.key]=false);
+document.getElementById('start').addEventListener('click', reset);
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
