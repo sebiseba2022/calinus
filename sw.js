@@ -1,5 +1,5 @@
-const CACHE = 'calinus-v3';
-const ASSETS = ['./', 'index.html', 'manifest.json', 'icon.svg'];
+const CACHE = 'calinus-v4';
+const ASSETS = ['./', 'index.html', 'manifest.json', 'icon.svg','backgrounds.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));

@@ -40,7 +40,10 @@
   <canvas id="game" width="960" height="540" aria-label="Joc Prinde berea, format landscape"></canvas>
   <br><button id="start">Start / Restart</button><button id="install">📲 Instalează aplicația</button>
 </main>
+<script src="backgrounds.js"></script>
 <script>
+const bgImgs = {};
+if (window.BG_IMAGES) for (const k in BG_IMAGES) { const im = new Image(); im.src = BG_IMAGES[k]; bgImgs[k] = im; }
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
@@ -77,6 +80,9 @@ function drawBeer(b) {
   ctx.fillStyle = g; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(-18,-22,36,46,6); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-12,-16,6,34);
+  ctx.fillStyle = 'rgba(255,251,235,.75)';
+  [[-6,12],[4,4],[-2,-8],[8,16],[0,20]].forEach(([bx,by])=>{ ctx.beginPath(); ctx.arc(bx,by,2.4,0,Math.PI*2); ctx.fill(); });
+  ctx.fillStyle = '#fff7ed'; ctx.beginPath(); ctx.roundRect(-16,-24,9,20,4); ctx.fill();
   ctx.fillStyle = '#fff7ed';
   [[-12,-25],[0,-31],[13,-25]].forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); });
   ctx.strokeStyle = '#92400e'; ctx.lineWidth = 5;
@@ -104,6 +110,10 @@ function drawCrate() {
   ctx.strokeStyle = 'rgba(69,26,3,.75)'; ctx.lineWidth = 3;
   [0.33,0.66].forEach(t => { ctx.beginPath(); ctx.moveTo(x-w/2,y+h*t); ctx.lineTo(x+w/2,y+h*t); ctx.stroke(); });
   [-0.33,0,0.33].forEach(t => { ctx.beginPath(); ctx.moveTo(x+w*t,y); ctx.lineTo(x+w*t,y+h); ctx.stroke(); });
+  ctx.strokeStyle='rgba(253,230,138,.35)'; ctx.lineWidth=2;
+  for (let i=0;i<7;i++){ ctx.beginPath(); ctx.moveTo(x-w/2+8,y+10+i*10); ctx.bezierCurveTo(x-w/4,y+6+i*10,x+w/4,y+14+i*10,x+w/2-8,y+9+i*10); ctx.stroke(); }
+  ctx.fillStyle='#d6d3cd';
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ ctx.beginPath(); ctx.arc(x+sx*(w/2-10), y+(sy<0?10:h-10), 3, 0, Math.PI*2); ctx.fill(); });
   ctx.fillStyle = '#fde68a'; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center';
   ctx.fillText('LADĂ DE BERE', x, y + h/2 + 6);
   ctx.restore();
@@ -211,6 +221,11 @@ function drawCalinus(now) {
   ctx.beginPath(); ctx.ellipse(x-29,headY+18,9,6,0,0,Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(x+29,headY+18,9,6,0,0,Math.PI*2); ctx.fill();
 
+  ctx.fillStyle='rgba(146,64,14,.20)';
+  ctx.beginPath(); ctx.ellipse(x+24,headY+18,17,30,.25,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.28)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(x-38,shoulderY+30); ctx.quadraticCurveTo(x-30,shoulderY+70,x-36,hipY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+38,shoulderY+30); ctx.quadraticCurveTo(x+30,shoulderY+70,x+36,hipY); ctx.stroke();
   // lanț argintiu + căști wireless albe
   ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 4; ctx.setLineDash([5,3]);
   ctx.beginPath(); ctx.arc(x,headY+44,30,.15*Math.PI,.85*Math.PI); ctx.stroke(); ctx.setLineDash([]);
@@ -239,54 +254,35 @@ function drawCalinus(now) {
   ctx.restore();
 }
 function drawBackground(now) {
-  const stage = score >= 15 ? 2 : score >= 5 ? 1 : 0; // 0 iarnă îmbrăcat, 1 fără șapcă, 2 fără geacă
-  const sky = ctx.createLinearGradient(0,0,0,canvas.height);
-  if (stage === 0) { sky.addColorStop(0,'#38bdf8'); sky.addColorStop(.6,'#bae6fd'); sky.addColorStop(1,'#f8fafc'); }
-  else if (stage === 1) { sky.addColorStop(0,'#7c3aed'); sky.addColorStop(.55,'#f472b6'); sky.addColorStop(1,'#fdba74'); }
-  else { sky.addColorStop(0,'#0ea5e9'); sky.addColorStop(.55,'#7dd3fc'); sky.addColorStop(1,'#fef3c7'); }
-  ctx.fillStyle = sky; ctx.fillRect(0,0,canvas.width,canvas.height);
-  // soare / lună
-  ctx.fillStyle = stage === 1 ? '#ffedd5' : '#fef08a';
-  ctx.beginPath(); ctx.arc(stage===1?150:120, stage===1?150:86, stage===1?46:38, 0, Math.PI*2); ctx.fill();
-  if (stage === 2) { // plajă + mare
-    ctx.fillStyle = '#0284c7'; ctx.fillRect(0,392,canvas.width,66);
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3;
-    for (let i=0;i<8;i++){ ctx.beginPath(); ctx.arc(60+i*120+Math.sin(now/500+i)*8, 412+(i%2)*22, 26, .1*Math.PI, .9*Math.PI); ctx.stroke(); }
-    ctx.fillStyle = '#fde68a'; ctx.fillRect(0,canvas.height-52,canvas.width,52);
-    // palmier
-    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 13; ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(66,500); ctx.quadraticCurveTo(84,410,112,356); ctx.stroke();
-    ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 9;
-    for (let i=0;i<6;i++){ const a=-.2-i*.45; ctx.beginPath(); ctx.moveTo(112,356); ctx.quadraticCurveTo(112+Math.cos(a)*62,356+Math.sin(a)*42-18,112+Math.cos(a)*104,356+Math.sin(a)*62+22); ctx.stroke(); }
-    // ghirlandă de petrecere
-    ctx.strokeStyle='rgba(17,24,39,.55)'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.moveTo(0,44); ctx.quadraticCurveTo(480,104,960,40); ctx.stroke();
-    const cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#ec4899'];
-    for (let i=0;i<22;i++){ const t=i/21, x=t*960, y=44+Math.sin(t*Math.PI)*34; ctx.fillStyle=cols[i%5]; ctx.beginPath(); ctx.arc(x,y+9,6,0,Math.PI*2); ctx.fill(); }
+  const stage = score >= 15 ? 2 : score >= 5 ? 1 : 0;
+  const img = bgImgs[['winter','autumn','beach'][stage]];
+  if (img && img.complete && img.naturalWidth) {
+    // acoperire tip cover, cu ușoară mișcare parallax
+    const scale = Math.max(canvas.width/img.naturalWidth, canvas.height/img.naturalHeight) * 1.04;
+    const w = img.naturalWidth*scale, h = img.naturalHeight*scale;
+    const dx = (canvas.width-w)/2 + Math.sin(now/9000)*10;
+    ctx.drawImage(img, dx, (canvas.height-h)/2, w, h);
+    const shade = ctx.createLinearGradient(0,canvas.height-150,0,canvas.height);
+    shade.addColorStop(0,'rgba(0,0,0,0)'); shade.addColorStop(1,'rgba(0,0,0,.28)');
+    ctx.fillStyle = shade; ctx.fillRect(0,canvas.height-150,canvas.width,150);
   } else {
-    ctx.fillStyle = stage===0 ? '#93c5fd' : '#6d28d9';
-    ctx.beginPath(); ctx.moveTo(0,390); ctx.lineTo(180,190); ctx.lineTo(340,390); ctx.lineTo(520,215); ctx.lineTo(720,390); ctx.lineTo(960,250); ctx.lineTo(960,540); ctx.lineTo(0,540); ctx.fill();
-    if (stage === 0) {
-      ctx.fillStyle = '#fff';
-      [[180,190],[520,215]].forEach(([x,y])=>{ ctx.beginPath(); ctx.moveTo(x-38,y+48); ctx.lineTo(x,y); ctx.lineTo(x+38,y+48); ctx.lineTo(x+14,y+34); ctx.lineTo(x,y+48); ctx.lineTo(x-16,y+32); ctx.fill(); });
-    }
-    for (let i=0;i<9;i++) {
-      const x=35+i*82, y=448-(i%3)*12, sc=0.8+(i%3)*0.18;
-      ctx.fillStyle = stage===0 ? '#166534' : '#7c2d12';
-      ctx.beginPath(); ctx.moveTo(x,y-86*sc); ctx.lineTo(x-30*sc,y); ctx.lineTo(x+30*sc,y); ctx.fill();
-      ctx.fillStyle='#713f12'; ctx.fillRect(x-5,y,10,18);
-    }
-    if (stage === 0) {
-      ctx.fillStyle='rgba(255,255,255,.92)';
-      for (let i=0;i<110;i++){ const x=(i*83+now/28)%canvas.width, y=(i*47+now/16)%canvas.height; ctx.beginPath(); ctx.arc(x,y,2.1,0,Math.PI*2); ctx.fill(); }
-    } else {
-      ctx.fillStyle='rgba(251,146,60,.85)';
-      for (let i=0;i<55;i++){ const x=(i*97+now/34)%canvas.width, y=(i*53+now/22)%canvas.height; ctx.save(); ctx.translate(x,y); ctx.rotate(i+now/700); ctx.beginPath(); ctx.ellipse(0,0,6,3,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
-    }
-    ctx.fillStyle = stage===0 ? '#fff' : '#431407'; ctx.fillRect(0,canvas.height-42,canvas.width,42);
+    ctx.fillStyle = stage===0 ? '#bae6fd' : stage===1 ? '#f9a8d4' : '#7dd3fc';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
   }
-  ctx.strokeStyle='rgba(16,35,63,.18)'; ctx.setLineDash([8,8]); ctx.lineWidth=3;
-  ctx.beginPath(); ctx.moveTo(PLAY_RIGHT+18,28); ctx.lineTo(PLAY_RIGHT+18,canvas.height-42); ctx.stroke(); ctx.setLineDash([]);
+  // particule animate peste fundal
+  if (stage === 0) {
+    ctx.fillStyle='rgba(255,255,255,.92)';
+    for (let i=0;i<120;i++){ const x=(i*83+now/26)%canvas.width, y=(i*47+now/15)%canvas.height; ctx.beginPath(); ctx.arc(x,y,1.4+(i%3),0,Math.PI*2); ctx.fill(); }
+  } else if (stage === 1) {
+    for (let i=0;i<55;i++){ const x=(i*97+now/32)%canvas.width, y=(i*53+now/21)%canvas.height;
+      ctx.fillStyle = i%2 ? 'rgba(251,146,60,.9)' : 'rgba(220,38,38,.75)';
+      ctx.save(); ctx.translate(x,y); ctx.rotate(i+now/650); ctx.beginPath(); ctx.ellipse(0,0,7,3.4,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  } else {
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    for (let i=0;i<40;i++){ const x=(i*113+now/45)%canvas.width, y=60+(i*67)%300; ctx.beginPath(); ctx.arc(x,y,1.8,0,Math.PI*2); ctx.fill(); }
+  }
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.setLineDash([8,8]); ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(PLAY_RIGHT+18,28); ctx.lineTo(PLAY_RIGHT+18,canvas.height-30); ctx.stroke(); ctx.setLineDash([]);
   if (now < confettiUntil) {
     const cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#ec4899','#a855f7'];
     for (let i=0;i<130;i++){ const x=(i*73+now/9)%canvas.width, y=(i*41+now/6)%canvas.height; ctx.fillStyle=cols[i%6]; ctx.save(); ctx.translate(x,y); ctx.rotate(i+now/300); ctx.fillRect(-4,-2,8,4); ctx.restore(); }
