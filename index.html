@@ -4,15 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prinde berea, Călinuș!</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1d33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Călinuș">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <style>
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, sans-serif; background:#0b1d33; color:#fff; text-align:center; }
-  main { max-width:1040px; margin:0 auto; padding:14px; }
+  main { width:min(1040px,100vw); margin:0 auto; padding:8px; }
   h1 { margin:6px 0 2px; font-size:clamp(24px,4vw,40px); }
   p { margin:6px 0 10px; color:#dbeafe; }
   #hud { display:flex; justify-content:center; gap:28px; font-weight:800; margin:8px 0; font-size:18px; }
-  canvas { width:100%; height:auto; aspect-ratio:16/9; background:linear-gradient(#38bdf8,#bae6fd 58%,#f8fafc); border:4px solid #fbbf24; border-radius:18px; touch-action:none; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+  canvas { width:min(100%, calc((100dvh - 178px) * 16 / 9)); height:auto; aspect-ratio:16/9; background:linear-gradient(#38bdf8,#bae6fd 58%,#f8fafc); border:4px solid #fbbf24; border-radius:18px; touch-action:none; box-shadow:0 18px 50px rgba(0,0,0,.35); }
   button { margin:12px 4px; padding:11px 20px; border:0; border-radius:999px; background:#f59e0b; color:#111827; font-weight:800; cursor:pointer; font-size:16px; }
+  #install { background:#22c55e; }
+  @media (max-width:700px), (max-height:500px) {
+    main { padding:4px; }
+    h1 { font-size:20px; margin:2px 0 0; }
+    p { display:none; }
+    #hud { font-size:14px; gap:16px; margin:3px 0; }
+    canvas { width:min(100%, calc((100dvh - 104px) * 16 / 9)); border-width:2px; border-radius:10px; }
+    button { margin:6px 3px; padding:8px 14px; font-size:14px; }
+  }
 </style>
 </head>
 <body>
@@ -21,7 +38,7 @@
   <p>Mișcă lada cu mouse-ul, degetul sau săgețile și prinde berile. Călinuș stă în dreapta și te încurajează; la 5, 10 și 15 beri pierde căciula, fularul și geaca de iarnă.</p>
   <div id="hud"><span>Scor: <span id="score">0</span></span><span>Vieți: <span id="lives">3</span></span><span>Record: <span id="best">0</span></span></div>
   <canvas id="game" width="960" height="540" aria-label="Joc Prinde berea, format landscape"></canvas>
-  <br><button id="start">Start / Restart</button>
+  <br><button id="start">Start / Restart</button><button id="install">📲 Instalează aplicația</button>
 </main>
 <script>
 const canvas = document.getElementById('game');
@@ -269,6 +286,24 @@ addEventListener('keydown',e=>keys[e.key]=true);
 addEventListener('keyup',e=>keys[e.key]=false);
 document.getElementById('start').addEventListener('click',reset);
 reset(); requestAnimationFrame(loop);
+
+// Web app instalabilă (PWA)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installPrompt = null;
+const installBtn = document.getElementById('install');
+if (matchMedia('(display-mode: standalone)').matches) installBtn.style.display = 'none';
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+installBtn.addEventListener('click', async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+  } else if (/iphone|ipad/i.test(navigator.userAgent)) {
+    alert('Pe iPhone: apasă Share (pătratul cu săgeată), apoi „Add to Home Screen”.');
+  } else {
+    alert('Dacă nu apare fereastra de instalare: meniul browserului (⋮) → „Instalează aplicația” / „Adaugă pe ecranul principal”.');
+  }
+});
 </script>
 </body>
 </html>
