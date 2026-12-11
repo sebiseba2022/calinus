@@ -41,9 +41,12 @@
   <br><button id="start">Start / Restart</button><button id="install">📲 Instalează aplicația</button>
 </main>
 <script src="backgrounds.js"></script>
+<script src="girls.js"></script>
 <script>
 const bgImgs = {};
 if (window.BG_IMAGES) for (const k in BG_IMAGES) { const im = new Image(); im.src = BG_IMAGES[k]; bgImgs[k] = im; }
+const girlImgs = {};
+if (window.GIRL_IMAGES) for (const k in GIRL_IMAGES) { const im = new Image(); im.src = GIRL_IMAGES[k]; girlImgs[k] = im; }
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
@@ -342,7 +345,20 @@ function loop(now) {
   }
   beers.forEach(drawBeer);
   drawCrate();
-  if (now < girlsUntil) { drawGirl(762, now, '#3f2a1d', '#ec4899', 0); drawGirl(928, now, '#b45309', '#8b5cf6', 2.1); }
+  if (now < girlsUntil) {
+    const drawSprite = (img, cx, phase) => {
+      if (!img || !img.complete || !img.naturalWidth) return false;
+      const h = 305, w = h * img.naturalWidth / img.naturalHeight;
+      const bounce = Math.abs(Math.sin(now/240 + phase)) * 12;
+      ctx.save();
+      ctx.fillStyle='rgba(15,23,42,.28)'; ctx.beginPath(); ctx.ellipse(cx,502,w*.42,11,0,0,Math.PI*2); ctx.fill();
+      ctx.translate(cx, 500 - bounce); ctx.rotate(Math.sin(now/320 + phase) * 0.045);
+      ctx.drawImage(img, -w/2, -h, w, h);
+      ctx.restore(); return true;
+    };
+    if (!drawSprite(girlImgs.glasses, 756, 0)) drawGirl(756, now, '#3f2a1d', '#111827', 0);
+    if (!drawSprite(girlImgs.black, 930, 2.1)) drawGirl(930, now, '#111827', '#111827', 2.1);
+  }
   drawCalinus(now);
   if (now < bannerUntil && banner) {
     ctx.fillStyle='rgba(11,29,51,.88)'; ctx.beginPath(); ctx.roundRect(canvas.width/2-250,18,500,46,23); ctx.fill();
